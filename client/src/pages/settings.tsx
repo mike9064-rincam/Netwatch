@@ -105,37 +105,105 @@ export default function SettingsPage() {
       <Card className="p-6">
         <div className="flex items-center gap-3 mb-6">
           <Bell className="h-5 w-5 text-muted-foreground" />
-          <h2 className="text-xl font-semibold">Notifications</h2>
+          <h2 className="text-xl font-semibold">Webhook Notifications</h2>
         </div>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="email-notifications">Email Notifications</Label>
-              <p className="text-sm text-muted-foreground">
-                Receive alerts via email
-              </p>
+        <p className="text-sm text-muted-foreground mb-6">
+          Configure webhooks to receive alerts in your preferred platforms
+        </p>
+        <div className="space-y-6">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="discord-webhook">Discord Webhook</Label>
+              <Switch
+                id="discord-enabled"
+                checked={emailNotifications}
+                onCheckedChange={setEmailNotifications}
+                data-testid="switch-discord-enabled"
+              />
             </div>
-            <Switch
-              id="email-notifications"
-              checked={emailNotifications}
-              onCheckedChange={setEmailNotifications}
-              data-testid="switch-email-notifications"
+            <Input
+              id="discord-webhook"
+              placeholder="https://discord.com/api/webhooks/..."
+              type="url"
+              data-testid="input-discord-webhook"
             />
           </div>
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="push-notifications">Push Notifications</Label>
-              <p className="text-sm text-muted-foreground">
-                Get instant mobile alerts
-              </p>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="slack-webhook">Slack Webhook</Label>
+              <Switch
+                id="slack-enabled"
+                checked={pushNotifications}
+                onCheckedChange={setPushNotifications}
+                data-testid="switch-slack-enabled"
+              />
             </div>
-            <Switch
-              id="push-notifications"
-              checked={pushNotifications}
-              onCheckedChange={setPushNotifications}
-              data-testid="switch-push-notifications"
+            <Input
+              id="slack-webhook"
+              placeholder="https://hooks.slack.com/services/..."
+              type="url"
+              data-testid="input-slack-webhook"
             />
           </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="telegram-bot">Telegram Bot</Label>
+              <Switch
+                id="telegram-enabled"
+                data-testid="switch-telegram-enabled"
+              />
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Input
+                id="telegram-bot"
+                placeholder="Bot Token"
+                data-testid="input-telegram-token"
+              />
+              <Input
+                id="telegram-chat"
+                placeholder="Chat ID"
+                data-testid="input-telegram-chat"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="mattermost-webhook">Mattermost Webhook</Label>
+              <Switch
+                id="mattermost-enabled"
+                data-testid="switch-mattermost-enabled"
+              />
+            </div>
+            <Input
+              id="mattermost-webhook"
+              placeholder="https://mattermost.example.com/hooks/..."
+              type="url"
+              data-testid="input-mattermost-webhook"
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="teams-webhook">Microsoft Teams Webhook</Label>
+              <Switch
+                id="teams-enabled"
+                data-testid="switch-teams-enabled"
+              />
+            </div>
+            <Input
+              id="teams-webhook"
+              placeholder="https://outlook.office.com/webhook/..."
+              type="url"
+              data-testid="input-teams-webhook"
+            />
+          </div>
+
+          <Button className="w-full" data-testid="button-save-webhooks">
+            Save Webhook Settings
+          </Button>
         </div>
       </Card>
 
