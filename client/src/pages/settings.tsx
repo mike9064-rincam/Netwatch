@@ -4,23 +4,128 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Shield, Bell, User, Mail } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SettingsPage() {
+  const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [pushNotifications, setPushNotifications] = useState(false);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
+  const { user } = useAuth();
+
+  const { data: webhooks = [] } = useQuery<any[]>({
+    queryKey: ["/api/webhooks"],
+  });
+
+  const [discordUrl, setDiscordUrl] = useState("");
+  const [slackUrl, setSlackUrl] = useState("");
+  const [telegramToken, setTelegramToken] = useState("");
+  const [telegramChat, setTelegramChat] = useState("");
+  const [mattermostUrl, setMattermostUrl] = useState("");
+  const [teamsUrl, setTeamsUrl] = useState("");
+
+  const [discordEnabled, setDiscordEnabled] = useState(false);
+  const [slackEnabled, setSlackEnabled] = useState(false);
+  const [telegramEnabled, setTelegramEnabled] = useState(false);
+  const [mattermostEnabled, setMattermostEnabled] = useState(false);
+  const [teamsEnabled, setTeamsEnabled] = useState(false);
+
+  useEffect(() => {
+    if (webhooks.length > 0) {
+      webhooks.forEach((webhook: any) => {
+        if (webhook.platform === "discord") {
+          setDiscordUrl(webhook.webhookUrl || "");
+          setDiscordEnabled(webhook.enabled);
+        } else if (webhook.platform === "slack") {
+          setSlackUrl(webhook.webhookUrl || "");
+          setSlackEnabled(webhook.enabled);
+        } else if (webhook.platform === "telegram") {
+          setTelegramToken(webhook.botToken || "");
+          setTelegramChat(webhook.chatId || "");
+          setTelegramEnabled(webhook.enabled);
+        } else if (webhook.platform === "mattermost") {
+          setMattermostUrl(webhook.webhookUrl || "");
+          setMattermostEnabled(webhook.enabled);
+        } else if (webhook.platform === "teams") {
+          setTeamsUrl(webhook.webhookUrl || "");
+          setTeamsEnabled(webhook.enabled);
+        }
+      });
+    }
+  }, [webhooks]);
+
+  const saveWebhookMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("/api/webhooks", "POST", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/webhooks"] });
+      toast({
+        title: "Success",
+        description: "Webhook settings saved successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save webhook settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const disable2FAMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("/api/auth/2fa/disable", "POST");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Success",
+        description: "2FA disabled successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to disable 2FA",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveWebhooks = () => {
+    const webhooksToSave = [
+      { platform: "discord", enabled: discordEnabled, webhookUrl: discordUrl },
+      { platform: "slack", enabled: slackEnabled, webhookUrl: slackUrl },
+      {
+        platform: "telegram",
+        enabled: telegramEnabled,
+        botToken: telegramToken,
+        chatId: telegramChat,
+      },
+      {
+        platform: "mattermost",
+        enabled: mattermostEnabled,
+        webhookUrl: mattermostUrl,
+      },
+      { platform: "teams", enabled: teamsEnabled, webhookUrl: teamsUrl },
+    ];
+
+    webhooksToSave.forEach((webhook) => {
+      saveWebhookMutation.mutate(webhook);
+    });
+  };
 
   const handleDisable2FA = () => {
-    console.log("Disabling 2FA");
-    setTwoFactorEnabled(false);
+    disable2FAMutation.mutate();
   };
 
   const handleEnable2FA = () => {
-    console.log("Enabling 2FA");
     setLocation("/2fa-setup");
   };
 
@@ -41,32 +146,48 @@ export default function SettingsPage() {
         <div className="space-y-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarImage src="" />
+              <AvatarImage src={user?.profileImageUrl || ""} />
               <AvatarFallback className="bg-primary/10 text-primary text-xl">
-                JD
+                {user?.firstName?.[0] || user?.email?.[0] || "U"}
               </AvatarFallback>
             </Avatar>
             <div>
-              <p className="font-medium">John Doe</p>
-              <p className="text-sm text-muted-foreground">john.doe@example.com</p>
+              <p className="font-medium">
+                {user?.firstName || user?.lastName
+                  ? `${user?.firstName || ""} ${user?.lastName || ""}`.trim()
+                  : "User"}
+              </p>
+              <p className="text-sm text-muted-foreground">{user?.email || ""}</p>
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
-              <Input id="name" defaultValue="John Doe" data-testid="input-name" />
+              <Input
+                id="name"
+                defaultValue={
+                  user?.firstName || user?.lastName
+                    ? `${user?.firstName || ""} ${user?.lastName || ""}`.trim()
+                    : ""
+                }
+                disabled
+                data-testid="input-name"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
-                defaultValue="john.doe@example.com"
+                defaultValue={user?.email || ""}
+                disabled
                 data-testid="input-email"
               />
             </div>
           </div>
-          <Button data-testid="button-save-profile">Save Changes</Button>
+          <p className="text-sm text-muted-foreground">
+            Profile information is managed by your authentication provider.
+          </p>
         </div>
       </Card>
 
@@ -80,15 +201,16 @@ export default function SettingsPage() {
             <div className="space-y-0.5">
               <Label>Two-Factor Authentication</Label>
               <p className="text-sm text-muted-foreground">
-                {twoFactorEnabled
+                {user?.twoFactorEnabled
                   ? "Your account is protected with 2FA"
                   : "Add an extra layer of security"}
               </p>
             </div>
-            {twoFactorEnabled ? (
+            {user?.twoFactorEnabled ? (
               <Button
                 variant="outline"
                 onClick={handleDisable2FA}
+                disabled={disable2FAMutation.isPending}
                 data-testid="button-disable-2fa"
               >
                 Disable
@@ -116,8 +238,8 @@ export default function SettingsPage() {
               <Label htmlFor="discord-webhook">Discord Webhook</Label>
               <Switch
                 id="discord-enabled"
-                checked={emailNotifications}
-                onCheckedChange={setEmailNotifications}
+                checked={discordEnabled}
+                onCheckedChange={setDiscordEnabled}
                 data-testid="switch-discord-enabled"
               />
             </div>
@@ -125,6 +247,8 @@ export default function SettingsPage() {
               id="discord-webhook"
               placeholder="https://discord.com/api/webhooks/..."
               type="url"
+              value={discordUrl}
+              onChange={(e) => setDiscordUrl(e.target.value)}
               data-testid="input-discord-webhook"
             />
           </div>
@@ -134,8 +258,8 @@ export default function SettingsPage() {
               <Label htmlFor="slack-webhook">Slack Webhook</Label>
               <Switch
                 id="slack-enabled"
-                checked={pushNotifications}
-                onCheckedChange={setPushNotifications}
+                checked={slackEnabled}
+                onCheckedChange={setSlackEnabled}
                 data-testid="switch-slack-enabled"
               />
             </div>
@@ -143,6 +267,8 @@ export default function SettingsPage() {
               id="slack-webhook"
               placeholder="https://hooks.slack.com/services/..."
               type="url"
+              value={slackUrl}
+              onChange={(e) => setSlackUrl(e.target.value)}
               data-testid="input-slack-webhook"
             />
           </div>
@@ -152,6 +278,8 @@ export default function SettingsPage() {
               <Label htmlFor="telegram-bot">Telegram Bot</Label>
               <Switch
                 id="telegram-enabled"
+                checked={telegramEnabled}
+                onCheckedChange={setTelegramEnabled}
                 data-testid="switch-telegram-enabled"
               />
             </div>
@@ -159,11 +287,15 @@ export default function SettingsPage() {
               <Input
                 id="telegram-bot"
                 placeholder="Bot Token"
+                value={telegramToken}
+                onChange={(e) => setTelegramToken(e.target.value)}
                 data-testid="input-telegram-token"
               />
               <Input
                 id="telegram-chat"
                 placeholder="Chat ID"
+                value={telegramChat}
+                onChange={(e) => setTelegramChat(e.target.value)}
                 data-testid="input-telegram-chat"
               />
             </div>
@@ -174,6 +306,8 @@ export default function SettingsPage() {
               <Label htmlFor="mattermost-webhook">Mattermost Webhook</Label>
               <Switch
                 id="mattermost-enabled"
+                checked={mattermostEnabled}
+                onCheckedChange={setMattermostEnabled}
                 data-testid="switch-mattermost-enabled"
               />
             </div>
@@ -181,6 +315,8 @@ export default function SettingsPage() {
               id="mattermost-webhook"
               placeholder="https://mattermost.example.com/hooks/..."
               type="url"
+              value={mattermostUrl}
+              onChange={(e) => setMattermostUrl(e.target.value)}
               data-testid="input-mattermost-webhook"
             />
           </div>
@@ -190,6 +326,8 @@ export default function SettingsPage() {
               <Label htmlFor="teams-webhook">Microsoft Teams Webhook</Label>
               <Switch
                 id="teams-enabled"
+                checked={teamsEnabled}
+                onCheckedChange={setTeamsEnabled}
                 data-testid="switch-teams-enabled"
               />
             </div>
@@ -197,11 +335,18 @@ export default function SettingsPage() {
               id="teams-webhook"
               placeholder="https://outlook.office.com/webhook/..."
               type="url"
+              value={teamsUrl}
+              onChange={(e) => setTeamsUrl(e.target.value)}
               data-testid="input-teams-webhook"
             />
           </div>
 
-          <Button className="w-full" data-testid="button-save-webhooks">
+          <Button
+            className="w-full"
+            onClick={handleSaveWebhooks}
+            disabled={saveWebhookMutation.isPending}
+            data-testid="button-save-webhooks"
+          >
             Save Webhook Settings
           </Button>
         </div>

@@ -7,16 +7,20 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar } from "@/components/AppSidebar";
+import { useAuth } from "@/hooks/useAuth";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import NotFound from "@/pages/not-found";
-import LoginPage from "@/pages/login";
+import LandingPage from "@/pages/landing";
 import TwoFactorSetupPage from "@/pages/2fa-setup";
-import TwoFactorVerifyPage from "@/pages/2fa-verify";
 import DashboardPage from "@/pages/dashboard";
 import ServicesPage from "@/pages/services";
 import AlertsPage from "@/pages/alerts";
 import SettingsPage from "@/pages/settings";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
+  // Connect to WebSocket for real-time updates
+  useWebSocket();
+
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
@@ -39,32 +43,50 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      <Route path="/login" component={LoginPage} />
-      <Route path="/2fa-setup" component={TwoFactorSetupPage} />
-      <Route path="/2fa-verify" component={TwoFactorVerifyPage} />
-      <Route path="/">
-        <AuthenticatedLayout>
-          <DashboardPage />
-        </AuthenticatedLayout>
-      </Route>
-      <Route path="/services">
-        <AuthenticatedLayout>
-          <ServicesPage />
-        </AuthenticatedLayout>
-      </Route>
-      <Route path="/alerts">
-        <AuthenticatedLayout>
-          <AlertsPage />
-        </AuthenticatedLayout>
-      </Route>
-      <Route path="/settings">
-        <AuthenticatedLayout>
-          <SettingsPage />
-        </AuthenticatedLayout>
-      </Route>
-      <Route component={NotFound} />
+      {isLoading || !isAuthenticated ? (
+        <>
+          <Route path="/" component={LandingPage} />
+          <Route path="/2fa-setup" component={TwoFactorSetupPage} />
+          <Route component={LandingPage} />
+        </>
+      ) : (
+        <>
+          <Route path="/">
+            <AuthenticatedLayout>
+              <DashboardPage />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/services">
+            <AuthenticatedLayout>
+              <ServicesPage />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/alerts">
+            <AuthenticatedLayout>
+              <AlertsPage />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/settings">
+            <AuthenticatedLayout>
+              <SettingsPage />
+            </AuthenticatedLayout>
+          </Route>
+          <Route path="/2fa-setup" component={TwoFactorSetupPage} />
+          <Route component={NotFound} />
+        </>
+      )}
     </Switch>
   );
 }
