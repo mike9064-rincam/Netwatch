@@ -4,7 +4,11 @@ import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
-import { insertServiceSchema, insertAlertSchema, insertWebhookConfigSchema } from "@shared/schema";
+import {
+  insertServiceSchema,
+  insertAlertSchema,
+  insertWebhookConfigSchema,
+} from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 
 // Determine authentication mode
@@ -32,7 +36,7 @@ async function loadAuthModule() {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Load authentication module based on mode
   const { setupAuth, isAuthenticated } = await loadAuthModule();
-  
+
   // Auth middleware - uses either Replit Auth or Local Auth
   await setupAuth(app);
 
@@ -131,7 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const service = await storage.getService(req.params.id);
-      
+
       if (!service || service.userId !== userId) {
         return res.status(404).json({ message: "Service not found" });
       }
@@ -149,8 +153,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = insertServiceSchema.safeParse(req.body);
 
       if (!result.success) {
-        return res.status(400).json({ 
-          message: fromZodError(result.error).message 
+        return res.status(400).json({
+          message: fromZodError(result.error).message,
         });
       }
 
@@ -196,24 +200,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/services/:id/uptime", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const service = await storage.getService(req.params.id);
+  app.get(
+    "/api/services/:id/uptime",
+    isAuthenticated,
+    async (req: any, res) => {
+      try {
+        const userId = req.user.claims.sub;
+        const service = await storage.getService(req.params.id);
 
-      if (!service || service.userId !== userId) {
-        return res.status(404).json({ message: "Service not found" });
+        if (!service || service.userId !== userId) {
+          return res.status(404).json({ message: "Service not found" });
+        }
+
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000); // Last 24 hours
+        const uptime = await storage.getServiceUptime(req.params.id, since);
+
+        res.json({ uptime });
+      } catch (error) {
+        console.error("Error fetching uptime:", error);
+        res.status(500).json({ message: "Failed to fetch uptime" });
       }
-
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000); // Last 24 hours
-      const uptime = await storage.getServiceUptime(req.params.id, since);
-
-      res.json({ uptime });
-    } catch (error) {
-      console.error("Error fetching uptime:", error);
-      res.status(500).json({ message: "Failed to fetch uptime" });
-    }
-  });
+    },
+  );
 
   // Alert routes
   app.get("/api/alerts", isAuthenticated, async (req: any, res) => {
@@ -227,26 +235,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/alerts/:id/dismiss", isAuthenticated, async (req: any, res) => {
-    try {
-      await storage.dismissAlert(req.params.id);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error dismissing alert:", error);
-      res.status(500).json({ message: "Failed to dismiss alert" });
-    }
-  });
+  app.post(
+    "/api/alerts/:id/dismiss",
+    isAuthenticated,
+    async (req: any, res) => {
+      try {
+        await storage.dismissAlert(req.params.id);
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Error dismissing alert:", error);
+        res.status(500).json({ message: "Failed to dismiss alert" });
+      }
+    },
+  );
 
-  app.post("/api/alerts/dismiss-all", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      await storage.dismissAllUserAlerts(userId);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error dismissing all alerts:", error);
-      res.status(500).json({ message: "Failed to dismiss all alerts" });
-    }
-  });
+  app.post(
+    "/api/alerts/dismiss-all",
+    isAuthenticated,
+    async (req: any, res) => {
+      try {
+        const userId = req.user.claims.sub;
+        await storage.dismissAllUserAlerts(userId);
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Error dismissing all alerts:", error);
+        res.status(500).json({ message: "Failed to dismiss all alerts" });
+      }
+    },
+  );
 
   // Webhook config routes
   app.get("/api/webhooks", isAuthenticated, async (req: any, res) => {
@@ -263,11 +279,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/webhooks", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const result = insertWebhookConfigSchema.safeParse({ ...req.body, userId });
+      const result = insertWebhookConfigSchema.safeParse({
+        ...req.body,
+        userId,
+      });
 
       if (!result.success) {
-        return res.status(400).json({ 
-          message: fromZodError(result.error).message 
+        return res.status(400).json({
+          message: fromZodError(result.error).message,
         });
       }
 
