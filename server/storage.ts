@@ -20,6 +20,7 @@ import { eq, and, desc, gte, sql } from "drizzle-orm";
 export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser2FA(userId: string, secret: string, enabled: boolean): Promise<void>;
@@ -27,7 +28,7 @@ export interface IStorage {
   // Service operations
   getUserServices(userId: string): Promise<Service[]>;
   getService(id: string): Promise<Service | undefined>;
-  createService(service: InsertService): Promise<Service>;
+  createService(service: InsertService & { userId: string }): Promise<Service>;
   updateService(id: string, data: Partial<InsertService>): Promise<Service>;
   deleteService(id: string): Promise<void>;
   updateServiceStatus(
@@ -57,6 +58,11 @@ export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
   }
 
@@ -108,7 +114,7 @@ export class DatabaseStorage implements IStorage {
     return service;
   }
 
-  async createService(service: InsertService): Promise<Service> {
+  async createService(service: InsertService & { userId: string }): Promise<Service> {
     const [newService] = await db.insert(services).values(service).returning();
     return newService;
   }

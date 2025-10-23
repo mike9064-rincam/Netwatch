@@ -2,14 +2,38 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
 import { insertServiceSchema, insertAlertSchema, insertWebhookConfigSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 
+// Determine authentication mode
+const isStandaloneMode = !process.env.REPLIT_DOMAINS;
+
+// Conditional authentication setup
+async function loadAuthModule() {
+  if (isStandaloneMode) {
+    console.log("Running in STANDALONE mode - using local authentication");
+    const localAuth = await import("./localAuth");
+    return {
+      setupAuth: localAuth.setupLocalAuth,
+      isAuthenticated: localAuth.isAuthenticated,
+    };
+  } else {
+    console.log("Running in REPLIT mode - using Replit Auth");
+    const replitAuth = await import("./replitAuth");
+    return {
+      setupAuth: replitAuth.setupAuth,
+      isAuthenticated: replitAuth.isAuthenticated,
+    };
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
+  // Load authentication module based on mode
+  const { setupAuth, isAuthenticated } = await loadAuthModule();
+  
+  // Auth middleware - uses either Replit Auth or Local Auth
   await setupAuth(app);
 
   // Auth routes
@@ -122,7 +146,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/services", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const result = insertServiceSchema.safeParse({ ...req.body, userId });
+      const result = insertServiceSchema.safeParse(req.body);
 
       if (!result.success) {
         return res.status(400).json({ 
@@ -130,7 +154,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const service = await storage.createService(result.data);
+      const service = await storage.createService({ ...result.data, userId });
       res.json(service);
     } catch (error) {
       console.error("Error creating service:", error);
