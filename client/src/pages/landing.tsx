@@ -1,7 +1,21 @@
 import { Button } from "@/components/ui/button";
 import { Activity, Shield, Bell, BarChart } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+
+interface AuthMode {
+  mode: "standalone" | "replit";
+}
 
 export default function LandingPage() {
+  // Detect authentication mode
+  const { data: authMode } = useQuery<AuthMode>({
+    queryKey: ["/api/auth/mode"],
+    retry: false,
+  });
+
+  const isStandalone = authMode?.mode === "standalone";
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <header className="border-b">
@@ -10,9 +24,15 @@ export default function LandingPage() {
             <Activity className="h-6 w-6 text-primary" />
             <span className="font-bold text-xl">HomeLab Monitor</span>
           </div>
-          <Button asChild data-testid="button-login">
-            <a href="/api/login">Sign In</a>
-          </Button>
+          {isStandalone ? (
+            <Button asChild data-testid="button-login">
+              <Link href="/auth">Sign In</Link>
+            </Button>
+          ) : (
+            <Button asChild data-testid="button-login">
+              <a href="/api/login">Sign In</a>
+            </Button>
+          )}
         </div>
       </header>
 
@@ -26,9 +46,15 @@ export default function LandingPage() {
               Real-time monitoring for your self-hosted services with secure authentication,
               2FA protection, and instant webhook notifications to Discord, Slack, Telegram, and more.
             </p>
-            <Button size="lg" asChild data-testid="button-get-started">
-              <a href="/api/login">Get Started</a>
-            </Button>
+            {isStandalone ? (
+              <Button size="lg" asChild data-testid="button-get-started">
+                <Link href="/auth">Get Started</Link>
+              </Button>
+            ) : (
+              <Button size="lg" asChild data-testid="button-get-started">
+                <a href="/api/login">Get Started</a>
+              </Button>
+            )}
           </div>
         </section>
 
@@ -49,7 +75,9 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-semibold mb-2">Secure Access</h3>
               <p className="text-muted-foreground">
-                Protected with Google SSO and two-factor authentication for maximum security.
+                {isStandalone
+                  ? "Protected with secure local authentication and two-factor authentication."
+                  : "Protected with Google SSO and two-factor authentication for maximum security."}
               </p>
             </div>
             <div className="text-center">

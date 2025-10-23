@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import NotFound from "@/pages/not-found";
 import LandingPage from "@/pages/landing";
+import AuthPage from "@/pages/auth";
 import TwoFactorSetupPage from "@/pages/2fa-setup";
 import DashboardPage from "@/pages/dashboard";
 import ServicesPage from "@/pages/services";
@@ -58,6 +59,7 @@ function Router() {
       {isLoading || !isAuthenticated ? (
         <>
           <Route path="/" component={LandingPage} />
+          <Route path="/auth" component={AuthPage} />
           <Route path="/2fa-setup" component={TwoFactorSetupPage} />
           <Route component={LandingPage} />
         </>
