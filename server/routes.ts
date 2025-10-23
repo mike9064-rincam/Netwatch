@@ -40,6 +40,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware - uses either Replit Auth or Local Auth
   await setupAuth(app);
 
+  // Auth mode detection endpoint (public)
+  app.get("/api/auth/mode", (req, res) => {
+    res.json({ mode: isStandaloneMode ? "standalone" : "replit" });
+  });
+
   // Auth routes
   app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {

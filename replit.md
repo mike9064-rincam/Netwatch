@@ -1,18 +1,23 @@
 # HomeLab Monitor
 
-A comprehensive home lab and network monitoring application with Google SSO authentication, 2FA security, and webhook notifications.
+A comprehensive home lab and network monitoring application with flexible authentication (Google SSO or local username/password), 2FA security, and webhook notifications.
 
 ## Overview
 
 HomeLab Monitor helps you keep track of your self-hosted services and home network devices with real-time status monitoring, uptime tracking, and instant alerts through popular platforms like Discord, Slack, Telegram, Mattermost, and Microsoft Teams.
 
+The application supports two deployment modes:
+- **Replit Mode**: Runs on Replit platform with Google OAuth via Replit Auth
+- **Standalone Mode**: Runs on any Linux server with local username/password authentication
+
 ## Features
 
 ### Authentication & Security
-- Google OAuth authentication via Replit Auth (supports Google, GitHub, X, Apple, email/password)
-- Two-Factor Authentication (2FA) using TOTP (compatible with Google Authenticator, Authy)
+- **Replit Mode**: Google OAuth authentication via Replit Auth (supports Google, GitHub, X, Apple, email/password)
+- **Standalone Mode**: Local username/password authentication with bcrypt password hashing
+- Two-Factor Authentication (2FA) using TOTP (compatible with Google Authenticator, Authy) - available in both modes
 - Secure session management with PostgreSQL-backed sessions
-- Protected API routes with automatic token refresh
+- Protected API routes with session-based authentication
 
 ### Service Monitoring
 - Real-time health checks for web services, servers, databases, and APIs
@@ -61,6 +66,13 @@ HomeLab Monitor helps you keep track of your self-hosted services and home netwo
 
 ## Recent Changes
 
+### October 2025
+- **Added standalone deployment support** - Application can now run on any Linux server without Replit dependencies
+- Implemented local authentication fallback with username/password registration and login
+- Added automatic detection of deployment mode (Replit vs Standalone)
+- Updated frontend to support both authentication methods dynamically
+- Created comprehensive deployment documentation (DEPLOYMENT.md) for standalone installations
+
 ### January 2025
 - Initial implementation with complete authentication system
 - Service monitoring with configurable intervals
@@ -90,11 +102,21 @@ shared/
 
 ## Environment Variables
 
-Required:
+### Replit Mode (when running on Replit):
 - DATABASE_URL: PostgreSQL connection string (auto-provided)
 - SESSION_SECRET: Session encryption key (auto-provided)
 - REPL_ID: Replit application ID (auto-provided)
 - REPLIT_DOMAINS: Allowed domains (auto-provided)
+
+### Standalone Mode (when running on Linux servers):
+Required:
+- DATABASE_URL: PostgreSQL connection string
+- SESSION_SECRET: Session encryption key (generate with crypto)
+- PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD: PostgreSQL connection details
+- NODE_ENV: Set to 'production' for production deployments
+- PORT: Application port (default: 5000)
+
+**Do NOT set REPLIT_DOMAINS or REPL_ID in standalone mode** - their absence triggers standalone mode with local authentication.
 
 ## Development
 
@@ -104,12 +126,26 @@ Database changes are automatically applied using `npm run db:push`.
 
 ## Deployment
 
-The application can be:
-- Published on Replit with automatic HTTPS and custom domains
-- Self-hosted on any platform with Node.js and PostgreSQL support
-- Deployed in a LXC container on Proxmox for home lab environments
+The application supports multiple deployment options:
 
-For self-hosting, ensure all environment variables are properly configured and PostgreSQL is accessible.
+### Replit Deployment
+- Publish on Replit with automatic HTTPS and custom domains
+- Uses Google OAuth via Replit Auth
+- Automatic environment variable management
+
+### Standalone Deployment
+- Run on any Linux server (Ubuntu 20.04+, Debian, CentOS, etc.)
+- Deploy in Proxmox LXC containers for home lab environments
+- Support for systemd service management
+- Nginx reverse proxy with Let's Encrypt SSL
+- See **DEPLOYMENT.md** for comprehensive installation instructions
+
+For standalone deployment:
+1. Install Node.js 18+, PostgreSQL 14+
+2. Configure environment variables (see DEPLOYMENT.md)
+3. Run `npm install` and `npm run db:push`
+4. Set up systemd service and Nginx reverse proxy
+5. Access at http://your-server:5000 or your configured domain
 
 ## User Preferences
 

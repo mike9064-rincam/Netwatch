@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Shield, Bell, User, Mail } from "lucide-react";
+import { Shield, Bell, User, Mail, LogOut } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,6 +20,12 @@ export default function SettingsPage() {
   const { data: webhooks = [] } = useQuery<any[]>({
     queryKey: ["/api/webhooks"],
   });
+
+  // Detect auth mode
+  const { data: authMode } = useQuery<{ mode: "standalone" | "replit" }>({
+    queryKey: ["/api/auth/mode"],
+  });
+  const isStandalone = authMode?.mode === "standalone";
 
   const [discordUrl, setDiscordUrl] = useState("");
   const [slackUrl, setSlackUrl] = useState("");
@@ -129,6 +135,35 @@ export default function SettingsPage() {
     setLocation("/2fa-setup");
   };
 
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      if (isStandalone) {
+        return await apiRequest("/api/auth/logout", "POST");
+      } else {
+        // For Replit auth, redirect to logout endpoint
+        window.location.href = "/api/logout";
+        return Promise.resolve();
+      }
+    },
+    onSuccess: () => {
+      if (isStandalone) {
+        queryClient.clear();
+        setLocation("/auth");
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to log out",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
   return (
     <div className="p-6 space-y-6 max-w-4xl">
       <div>
@@ -188,6 +223,18 @@ export default function SettingsPage() {
           <p className="text-sm text-muted-foreground">
             Profile information is managed by your authentication provider.
           </p>
+          <div className="pt-4 border-t">
+            <Button
+              variant="destructive"
+              onClick={handleLogout}
+              disabled={logoutMutation.isPending}
+              data-testid="button-logout"
+              className="w-full sm:w-auto"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              {logoutMutation.isPending ? "Logging out..." : "Log Out"}
+            </Button>
+          </div>
         </div>
       </Card>
 
