@@ -13,6 +13,7 @@ import {
 import { Activity, LayoutDashboard, Server, Bell, Settings, Shield } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/useAuth";
 
 const menuItems = [
   {
@@ -39,6 +40,7 @@ const menuItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { user } = useAuth();
 
   return (
     <Sidebar>
@@ -79,15 +81,23 @@ export function AppSidebar() {
       <SidebarFooter className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
-            <AvatarImage src="" />
-            <AvatarFallback className="bg-primary/10 text-primary">JD</AvatarFallback>
+            <AvatarImage src={user?.profileImageUrl || ""} />
+            <AvatarFallback className="bg-primary/10 text-primary">
+              {user?.firstName?.[0] || user?.email?.[0] || "U"}
+            </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">John Doe</p>
-            <div className="flex items-center gap-1">
-              <Shield className="h-3 w-3 text-success" />
-              <span className="text-xs text-muted-foreground">2FA Enabled</span>
-            </div>
+            <p className="text-sm font-medium truncate">
+              {user?.firstName || user?.lastName
+                ? `${user?.firstName || ""} ${user?.lastName || ""}`.trim()
+                : user?.email || "User"}
+            </p>
+            {user?.twoFactorEnabled && (
+              <div className="flex items-center gap-1">
+                <Shield className="h-3 w-3 text-success" />
+                <span className="text-xs text-muted-foreground">2FA Enabled</span>
+              </div>
+            )}
           </div>
         </div>
       </SidebarFooter>
